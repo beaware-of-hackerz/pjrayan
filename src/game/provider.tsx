@@ -41,7 +41,7 @@ export function GameProvider({ initial, userId, children }: { initial: Game; use
     const snapshot=structuredClone(gameRef.current),rev=revision.current;
     setSaving('saving');setSaveError('');
     const write=chain.current.catch(()=>null).then(async()=>{
-      const {error}=await supabase.from('game_saves').upsert({user_id:userId,data:snapshot as unknown as Json,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+      const {error}=await supabase.from('game_saves').upsert({user_id:userId,data:snapshot as unknown as NonNullable<Json>,updated_at:new Date().toISOString()},{onConflict:'user_id'});
       if(error)throw error;
     });
     chain.current=write;
