@@ -25,7 +25,8 @@ export default function GameApp(){const {data:session,isPending}=lovable.auth.us
 function GameShell(){
  const {game,view,setView,saving,save,saveError}=useGame();const {data:session}=lovable.auth.useSession();const router=useRouter();const [authError,setAuthError]=useState(''),[notice,setNotice]=useState('');
  useEffect(()=>{music(game.settings.music);return()=>music(false);},[game.settings.music]);
- useEffect(()=>{if(game.notice){setNotice(game.notice);if(game.settings.sound)tone();const t=setTimeout(()=>setNotice(''),4500);return()=>clearTimeout(t);}return undefined;},[game.notice]);
+ useEffect(()=>{setNotice(game.notice);if(game.notice){if(game.settings.sound)tone();const t=setTimeout(()=>setNotice(''),4500);return()=>clearTimeout(t);}return undefined;},[game.notice]);
+ useEffect(()=>{window.scrollTo({top:0,behavior:'instant'});},[view,!!game.battle]);
  useEffect(()=>{const params=new URLSearchParams(window.location.search);if(params.has('error'))setAuthError(`Sign-in did not complete. ${params.get('error_description')??'Please try again.'}`);},[]);
  const battleActive=!!game.battle;
  const nav:[View,typeof Compass,string][]=[['world',Compass,'World'],['collection',Users,'Pokémon'],['bag',ShoppingBag,'Bag'],['quests',ListChecks,'Journal'],['profile',UserRound,'Trainer'],['settings',SettingsIcon,'Settings']];
@@ -34,6 +35,6 @@ function GameShell(){
  {authError&&<div role="alert" className="save-error">{authError}</div>}{saveError&&<div role="alert" className="save-error">{saveError} <Button size="sm" variant="secondary" onClick={()=>{void save();}}>Retry save</Button></div>}
  {view==='menu'?<MainMenu/>:view==='settings'?<Settings/>:battleActive?<BattleScreen/>:view==='trainer'?<TrainerCreation/>:view==='starter'?<StarterSelection/>:view==='world'?<World/>:view==='collection'?<Collection/>:view==='dex'?<Collection dex/>:view==='profile'?<Profile/>:view==='quests'?<Journal/>:<Bag/>}
  {game.started&&view!=='menu'&&view!=='trainer'&&view!=='starter'&&!battleActive&&<nav className="bottom-nav" aria-label="Adventure navigation">{nav.map(([v,Icon,label])=><Button key={v} variant="ghost" className={view===v?'active':''} onClick={()=>setView(v)}><Icon/>{label}</Button>)}</nav>}
- {notice&&<div role="status" className="toast-message" onClick={()=>setNotice('')}>{notice}</div>}
+ {notice&&<div role="status" className="toast-message">{notice}</div>}
  </div>;
 }

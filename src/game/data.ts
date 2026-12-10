@@ -54,7 +54,7 @@ const M = (id: string, name: string, type: Type, power: number, acc: number, pp:
   ({ id, name, type, power, acc, pp, ...(effect ? { effect } : {}), ...(priority ? { priority } : {}) });
 
 export const MOVES: Record<string, Move> = Object.fromEntries([
-  M("tackle", "Tackle", "normal", 40, 100, 35), M("scratch", "Scratch", "normal", 40, 100, 35),
+  M("tackle", "Tackle", "normal", 40, 100, 35), M("scratch", "Scratch", "normal", 40, 100, 35), M("struggle", "Struggle", "normal", 50, 100, 1),
   M("quick-attack", "Quick Attack", "normal", 40, 100, 30, undefined, 1), M("headbutt", "Headbutt", "normal", 70, 100, 15),
   M("body-slam", "Body Slam", "normal", 85, 100, 15, { status: "par", chance: 30 }), M("swift", "Swift", "normal", 60, 100, 20),
   M("hyper-beam", "Hyper Beam", "normal", 150, 90, 5), M("splash", "Splash", "normal", 0, 100, 40),

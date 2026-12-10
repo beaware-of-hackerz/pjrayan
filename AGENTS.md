@@ -33,3 +33,4 @@ use the editor.
 - Keep static species and world definitions in `src/game/data.ts` and pure gameplay rules in `src/game/engine.ts` so battle and collection rules can be tested independently.
 - Store the whole versioned adventure snapshot per authenticated user in `game_saves`; serialize writes to preserve battle, collection and inventory consistency.
 - Keep the adventure's temporary panels within the game screen; URL routes are for independently navigable pages, not battle phases.
+- Use `@smogon/calc` for core damage calculation and keep game-specific turns, PP, captures and progression in pure state transitions so established combat mechanics stay reliable.

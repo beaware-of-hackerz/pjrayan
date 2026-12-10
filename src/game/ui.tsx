@@ -5,7 +5,18 @@ import { SPECIES, type Type } from './data';
 import { maxHp, monName, xpForLevel, type Mon } from './engine';
 import { useGame } from './provider';
 import world from '@/assets/journey-world.png.asset.json';
+import forest from '@/assets/journey-forest.png.asset.json';
+import cave from '@/assets/journey-cave.png.asset.json';
+import water from '@/assets/journey-water.png.asset.json';
+import volcano from '@/assets/journey-volcano.png.asset.json';
 export const worldImage = world.url;
+export function environmentImage(biome: string) {
+ if (['forest','grass','poison'].includes(biome)) return forest.url;
+ if (['cave','rock','ghost','league'].includes(biome)) return cave.url;
+ if (['water','electric'].includes(biome)) return water.url;
+ if (biome==='fire') return volcano.url;
+ return world.url;
+}
 const pointers = import.meta.glob<{ url: string }>('/src/assets/pokemon/*.asset.json', { eager: true, import: 'default' });
 export function artwork(id: number) { return pointers[`/src/assets/pokemon/${id}.png.asset.json`]?.url ?? ''; }
 export function PokemonArt({ id, className = '', priority = false }: { id: number; className?: string; priority?: boolean }) {

@@ -48,6 +48,7 @@ export type Command =
   | { type: 'starter'; species: number }
   | { type: 'travel'; location: string }
   | { type: 'explore' }
+  | { type: 'walk'; grass: boolean }
   | { type: 'legend'; species: number }
   | { type: 'challenge'; trainer: string; gym?: string; league?: number }
   | { type: 'fight'; move: string }
@@ -95,6 +96,12 @@ function awardXp(g: Game, foe: Mon, b: Battle) {
     }
   }
 }
+function encounterAtLocation(g: Game, rng: () => number) {
+  const loc=LOCATIONS.find(l=>l.id===g.location);if(!loc)return;
+  const sum=loc.encounters.reduce((s,e)=>s+e.w,0);let roll=rng()*sum;
+  const enc=loc.encounters.find(e=>{roll-=e.w;return roll<0;})??loc.encounters[0];
+  if(enc)startBattle(g,'wild',[makeMon(enc.id,enc.min+Math.floor(rng()*(enc.max-enc.min+1)))]);
+}
 function resolve(g: Game, b: Battle) {
   const foe = b.foe[b.enemyIndex]; const player = g.collection.find(m => m.uid === b.active);
   if (!foe || !player) return;
@@ -134,6 +141,7 @@ function attack(g: Game, b: Battle, att: Mon, def: Mon, moveId: string, rng: () 
   b.messages.push(`${monName(att)} used ${move.name}!`);
   if (result.miss) { b.messages.push('The attack missed!'); return; }
   def.hp = Math.max(0, def.hp - result.damage);
+  if (moveId === 'struggle') { att.hp = Math.max(0, att.hp - Math.max(1, Math.floor(maxHp(att) / 4))); b.messages.push(`${monName(att)} was hurt by recoil!`); }
   if (result.crit) b.messages.push('A critical hit!');
   if (result.mult > 1) b.messages.push('It’s super effective!'); else if (result.mult === 0) b.messages.push('It had no effect.'); else if (result.mult < 1) b.messages.push('It’s not very effective...');
   if (move.power === 0 && !move.effect) b.messages.push('But nothing happened!');
@@ -141,7 +149,7 @@ function attack(g: Game, b: Battle, att: Mon, def: Mon, moveId: string, rng: () 
 }
 function enemyMove(foe: Mon, rng: () => number): string {
   const moves = foe.moves.filter(s => s.pp > 0);
-  return moves[Math.floor(rng() * moves.length)]?.id ?? 'tackle';
+  return moves[Math.floor(rng() * moves.length)]?.id ?? 'struggle';
 }
 function endTurn(g: Game, b: Battle) {
   b.turn++;
@@ -173,12 +181,10 @@ export function updateGame(previous: Game, cmd: Command, rng: () => number = Mat
     }
     case 'explore': {
       if (!g.started) break;
-      const loc = LOCATIONS.find(l => l.id === g.location); if (!loc) break;
       g.stats.steps += 5;
-      const sum = loc.encounters.reduce((s,e) => s+e.w,0); let roll = rng() * sum;
-      const enc = loc.encounters.find(e => { roll-=e.w; return roll < 0; }) ?? loc.encounters[0];
-      if (enc) startBattle(g,'wild',[makeMon(enc.id,enc.min + Math.floor(rng()*(enc.max-enc.min+1)))]); break;
+      encounterAtLocation(g,rng);break;
     }
+    case 'walk': if(g.started){g.stats.steps++;if(cmd.grass&&rng()<.25)encounterAtLocation(g,rng);}break;
     case 'legend': {
       const loc = LOCATIONS.find(l=>l.id===g.location);
       const legend = [loc?.legend,...EXTRA_LEGENDS.filter(l=>l.location===g.location)].find(l=>l?.id===cmd.species);
@@ -198,7 +204,7 @@ export function updateGame(previous: Game, cmd: Command, rng: () => number = Mat
     case 'fight': {
       if (!b || b.phase!=='turn') break;
       const p=g.collection.find(m=>m.uid===b.active),foe=b.foe[b.enemyIndex]; if (!p || !foe) break;
-      const slot=p.moves.find(m=>m.id===cmd.move); if(!slot || slot.pp<=0){g.notice='This move has no PP left.';break;}
+      const slot=p.moves.find(m=>m.id===cmd.move); const struggling=cmd.move==='struggle'&&p.moves.every(m=>m.pp<=0); if(!struggling&&(!slot || slot.pp<=0)){g.notice='This move has no PP left.';break;}
       b.messages=[]; const enemy=enemyMove(foe,rng); const pm=moveOf(cmd.move),em=moveOf(enemy);
       const first=(pm.priority??0)>(em.priority??0) || ((pm.priority??0)===(em.priority??0) && stat(p,'spe')*(p.status==='par'?.5:1)>=stat(foe,'spe')*(foe.status==='par'?.5:1));
       if(first){attack(g,b,p,foe,cmd.move,rng);attack(g,b,foe,p,enemy,rng);}else{attack(g,b,foe,p,enemy,rng);attack(g,b,p,foe,cmd.move,rng);}

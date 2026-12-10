@@ -1,5 +1,6 @@
 // Pure game rules: stats, damage, catching, experience, evolution. No React here.
 import { ITEMS, MOVES, SPECIES, typeMultiplier, type Move, type Species, type Status } from "./data";
+import { calculate, Generations, Pokemon as CalcPokemon, Move as CalcMove } from '@smogon/calc';
 
 export interface MoveSlot { id: string; pp: number }
 export interface Mon {
@@ -47,13 +48,18 @@ export function calcDamage(att: Mon, def: Mon, move: Move, rng: () => number = M
   const mult = typeMultiplier(move.type, sp(def).types);
   if (move.power === 0) return { damage: 0, mult, crit: false, miss: false };
   const crit = rng() < 1 / 16;
-  let a = stat(att, "atk");
-  if (att.status === "brn") a = Math.floor(a / 2);
-  const d = stat(def, "def");
-  const stab = sp(att).types.includes(move.type) ? 1.5 : 1;
-  const base = ((((2 * att.level) / 5 + 2) * move.power * a) / d) / 50 + 2;
-  const rand = 0.85 + rng() * 0.15;
-  const damage = mult === 0 ? 0 : Math.max(1, Math.floor(base * stab * mult * (crit ? 1.5 : 1) * rand));
+  const gen = Generations.get(9);
+  const build = (m: Mon) => {
+    const s = sp(m);
+    return new CalcPokemon(gen, s.name, {
+      level: m.level, curHP: m.hp, status: m.status ?? '',
+      ivs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      overrides: { baseStats: { hp: s.hp, atk: s.atk, def: s.def, spa: s.atk, spd: s.def, spe: s.spe } },
+    });
+  };
+  const result = calculate(gen, build(att), build(def), new CalcMove(gen, move.name, { isCrit: crit, overrides: { basePower: move.power } }));
+  const [low, high] = result.range();
+  const damage = mult === 0 ? 0 : Math.max(1, low + Math.floor(rng() * (high - low + 1)));
   return { damage, mult, crit, miss: false };
 }
 
@@ -65,7 +71,7 @@ export function catchChance(target: Mon, ballId: string): number {
   const mh = maxHp(target);
   const statusBonus = target.status === "slp" || target.status === "frz" ? 2 : target.status ? 1.5 : 1;
   const a = (((3 * mh - 2 * target.hp) * sp(target).rate * (ball.value ?? 1)) / (3 * mh)) * statusBonus;
-  return Math.max(0.01, Math.min(1, a / 255));
+  return Math.max(0, Math.min(1, a / 255));
 }
 
 export const xpYield = (foe: Mon, trainer: boolean) => {
